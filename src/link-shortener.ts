@@ -27,8 +27,12 @@ export class JsonFileRepository implements LinkRepository {
     }
 
     getByLongUrl(longUrl: string) : string | undefined {
-        return [...this.linkMap.values()]
-            .filter(url => url === longUrl)[0];
+        for (const [shortUrl, url] of this.linkMap.entries()) {
+            if (url === longUrl) {
+                return shortUrl;
+            }
+        }
+        return undefined;
     }
 
     async save(shortUrl: string, longUrl: string): Promise<void> {
@@ -78,17 +82,18 @@ export class LinkShortener {
 
     shorten (url: string) : string {
 
-        if (this.linkRepository.getByLongUrl(url)) {
-            return LinkShortener.BASE_URL + this.linkRepository.get(url);
+        const existingShortUrl = this.linkRepository.getByLongUrl(url);
+        if (existingShortUrl) {
+            return LinkShortener.BASE_URL + existingShortUrl;
         }
 
         let shortString = this.stringGenerator.generate();
-        
+
         if (this.linkRepository.exists(shortString)) {
             shortString = this.shorten(url);
         }
-        
-        this.linkRepository.save(shortString, url);  
+
+        this.linkRepository.save(shortString, url);
         return LinkShortener.BASE_URL + shortString;
     }
 }
